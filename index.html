@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gastos del mes</title>
+<meta name="claude:search" content="Calculadora de gastos mensuales. Se apuntan importes por categoría y un gráfico circular muestra el porcentaje y el total de cada una.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--card:#fff;--ink:#2b1d12;--mut:#7a6555;--line:#ffd2ad;--ac:#c85100;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:28px 18px;display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));align-items:start}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+h1{margin:0;font-size:2rem;color:var(--ac)}h2{margin:0 0 10px;font-size:1.1rem}
+section{background:var(--card);border:2px solid var(--line);border-top:6px solid var(--top,#f97316);border-radius:14px;padding:24px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}
+form{display:grid;gap:12px}
+.add{background:var(--ac);color:var(--card);border:0;font-weight:700;cursor:pointer}
+.rueda{width:min(260px,100%);aspect-ratio:5/3;margin:8px auto 36px;position:relative;filter:drop-shadow(0 12px 8px #0003)}
+.rueda b{position:absolute;left:0;top:-33.333%;width:100%;aspect-ratio:1;border-radius:50%;background:var(--g,var(--line));transform:translateY(calc(var(--n)*2px)) scaleY(.6);-webkit-mask:radial-gradient(closest-side,#0000 66%,#000 67%);mask:radial-gradient(closest-side,#0000 66%,#000 67%);filter:brightness(.7)}
+.rueda b:last-of-type{filter:none}
+.rueda div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.big{font-size:1.7rem;font-weight:700}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+li span:nth-child(2){flex:1;overflow-wrap:anywhere}
+i{width:14px;height:14px;border-radius:4px;flex:none}
+small{color:var(--mut)}
+li button{padding:2px 9px;cursor:pointer}
+:root.azul{--line:#bcd4ff;--ac:#1d5fd1;--top:#2f7cf6;--ink:#0f1f3d;--mut:#55647f}
+[hidden]{display:none!important}
+.vista{display:contents}
+.barra{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{padding:8px 14px;border-radius:99px;border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+nav a[aria-current]{background:var(--ac);border-color:var(--ac);color:#fff}
+.logo{margin-left:auto;width:52px;height:52px;color:var(--ac)}
+.ancho{grid-column:1/-1}
+.tachado{text-decoration:line-through;color:var(--mut)}
+.fotos{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.fotos figure{margin:0;display:grid;gap:6px;align-content:start;overflow-wrap:anywhere}
+.fotos img{width:100%;height:190px;object-fit:cover;border-radius:8px;cursor:zoom-in}
+.fotos img.grande{height:auto;object-fit:contain;cursor:zoom-out}
+.fotos figure:has(.grande){grid-column:1/-1}
+h2{margin-bottom:16px}
+#vMes:not([hidden]){display:grid;grid-column:1/-1;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:start}
+.izq{display:grid;gap:28px;min-width:0}
+.abajo{margin-top:24px}
+@media(max-width:760px){#vMes:not([hidden]){grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<div class="barra"><nav><a href="#mes">Pagos por mes</a><a href="#plazos">Pagos a plazos</a><a href="#tickets">Tickets</a><a href="#recordatorios">Recordatorios</a></nav>
+<svg class="logo" viewBox="0 0 48 48" role="img" aria-label="Logo de mis gastos"><circle cx="24" cy="24" r="23" fill="currentColor"/><path d="M24 7a17 17 0 0 1 17 17H24z" fill="#fff" opacity=".45"/><text x="23" y="33" font-size="24" font-weight="700" text-anchor="middle" fill="#fff">€</text></svg></div>
+<div class="vista" id="vMes">
+<header><h1>Gastos del mes</h1><select id="mes" aria-label="Mes"></select></header>
+<div class="izq">
+<section>
+<h2>Apuntar un gasto</h2>
+<form id="f">
+<select id="cat" aria-label="Categoría"></select>
+<input id="imp" type="number" step="0.01" min="0.01" placeholder="Importe en €" aria-label="Importe en euros" required>
+<input id="nota" placeholder="Nota (opcional)" aria-label="Nota">
+<button class="add">Añadir gasto</button>
+</form>
+</section>
+<section>
+<div id="donut" class="rueda" role="img" aria-label="Reparto de gastos"><div><span id="total" class="big"></span><small>total del mes</small></div></div>
+<h2>Total de cada cosa</h2>
+<ul id="resumen"></ul>
+</section>
+</div>
+<section><h2>Notas y pendientes</h2><form id="fn"><input id="apunte" placeholder="Ej.: pagar el seguro" aria-label="Apunte" required><button class="add">Guardar nota</button></form><ul id="notas"></ul></section>
+<section class="ancho abajo"><h2>Gastos apuntados</h2><ul id="lista"></ul></section>
+</div>
+<div class="vista" id="vPlazos" hidden>
+<header><h1>Pagos a plazos</h1></header>
+<section class="ancho"><h2>Nuevo pago a plazos</h2><form id="ft"><input id="nombre" placeholder="Nombre (móvil, sofá…)" aria-label="Nombre" required><input id="meta" type="number" step="0.01" min="0.01" placeholder="Total a pagar en €" aria-label="Total a pagar" required><button class="add">Crear</button></form></section>
+<div class="vista" id="planes"></div>
+</div>
+<div class="vista" id="vAvisos" hidden>
+<header><h1>Recordatorios</h1></header>
+<section class="ancho"><h2>Nuevo recordatorio</h2><form id="fr"><input id="que" placeholder="Ej.: pagar la comunidad" aria-label="Qué recordar" required><input id="cuando" type="date" aria-label="Fecha" required><button class="add">Guardar recordatorio</button></form></section>
+<section class="ancho"><h2>Pendientes</h2><ul id="avisos"></ul></section>
+</div>
+<div class="vista" id="vTickets" hidden>
+<header><h1>Tickets</h1></header>
+<section class="ancho"><h2>Guardar un ticket</h2><form id="fk"><input id="titulo" placeholder="Título (MediaMarkt, gatos…)" aria-label="Título" required><input id="foto" type="file" accept="image/*" aria-label="Foto del ticket" required><button class="add">Guardar ticket</button><small id="aviso" role="status"></small></form></section>
+<section class="ancho"><h2>Mis tickets</h2><div class="fotos" id="fotos"></div></section>
+</div>
+</main>
+<script>
+const C=[['Luz','#f2b01e'],['Agua','#1fa8d8'],['Comunidad','#7b5cd6'],['Comida','#2f9e5b'],['Comida fuera','#f97316'],['MediaMarkt y compras','#d6336c'],['Otros','#8a93a8'],['Gatos','#8a5a3b']];
+const $=id=>document.getElementById(id);
+const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+let datos={};
+try{datos=JSON.parse(localStorage.getItem('gastos'))||{}}catch(e){}
+const hoy=new Date();
+for(let y=2020;y<=hoy.getFullYear()+3;y++)for(let m=0;m<12;m++)$('mes').add(new Option(new Date(y,m,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}),y+'-'+String(m+1).padStart(2,'0')));
+$('mes').value=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0');
+C.forEach((c,i)=>$('cat').add(new Option(c[0],i)));
+const guardar=()=>{try{localStorage.setItem('gastos',JSON.stringify(datos))}catch(e){}};
+function fila(color,texto,valor){
+ const li=document.createElement('li'),i=document.createElement('i'),a=document.createElement('span'),b=document.createElement('span');
+ i.style.background=color;a.textContent=texto;b.textContent=valor;li.append(i,a,b);return li;
+}
+function pintar(){
+ const g=datos[$('mes').value]||[];
+ const sumas=C.map((_,i)=>g.filter(x=>x.c===i).reduce((s,x)=>s+x.v,0));
+ const total=sumas.reduce((a,b)=>a+b,0);
+ $('total').textContent=eur(total);
+ let p=0;
+ const trozos=C.map((c,i)=>{const d=p;p+=total?sumas[i]/total*100:0;return `${c[1]} ${d}% ${p}%`});
+ $('donut').style.setProperty('--g',total?`conic-gradient(${trozos})`:'var(--line)');
+ $('resumen').replaceChildren(...C.map((c,i)=>fila(c[1],c[0],eur(sumas[i])+' · '+(total?(sumas[i]/total*100).toFixed(1).replace('.',','):0)+' %')));
+ $('lista').replaceChildren(...g.map((x,n)=>{
+  const li=fila(C[x.c][1],C[x.c][0]+(x.t?': '+x.t:''),eur(x.v)),b=document.createElement('button');
+  b.textContent='Borrar';b.onclick=()=>{g.splice(n,1);guardar();pintar()};li.append(b);return li;
+ }));
+ if(!g.length)$('lista').textContent='Aún no hay gastos este mes. Apunta el primero arriba.';
+}
+$('f').onsubmit=e=>{
+ e.preventDefault();
+ const v=Math.round(parseFloat($('imp').value)*100)/100,m=$('mes').value;
+ if(!(v>0)||!m)return;
+ (datos[m]=datos[m]||[]).push({c:+$('cat').value,v,t:$('nota').value.trim()});
+ guardar();$('imp').value=$('nota').value='';pintar();
+ $('donut').animate([{transform:'scale(1)'},{transform:'scale(1.18)',offset:.4},{transform:'scale(.97)',offset:.75},{transform:'scale(1)'}],{duration:700,easing:'ease-out'});
+};
+const capas=el=>{for(let n=0;n<14;n++){const c=document.createElement('b');c.style.setProperty('--n',n);el.prepend(c)}};
+capas($('donut'));
+const lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const pon=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const boton=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b};
+const seguro=(t,f)=>{const b=boton(t,()=>{if(b.textContent===t)b.textContent='¿Seguro?';else f()});return b};
+const crece=el=>el.animate([{transform:'scale(1)'},{transform:'scale(1.18)',offset:.4},{transform:'scale(.97)',offset:.75},{transform:'scale(1)'}],{duration:700,easing:'ease-out'});
+const viejo=lee('plazos',null);
+let planes=lee('planes',viejo&&viejo.meta?[{nombre:'Mi primer plazo',...viejo}]:[]);
+function pintar2(nuevo){
+ $('planes').replaceChildren(...planes.map((pl,k)=>{
+  const s=document.createElement('section');
+  s.innerHTML='<h2></h2><div class="rueda"><div><span class="big"></span><small>pagado</small></div></div><ul class="c"></ul><form style="margin:10px 0"><input type="number" step="0.01" min="0.01" placeholder="Importe pagado en €" aria-label="Importe pagado" required><button class="add">Añadir pago</button></form><ul class="h"></ul>';
+  const q=x=>s.querySelector(x),pagado=pl.pagos.reduce((a,v)=>a+v,0),pct=pl.meta?pagado/pl.meta*100:0,resto=pl.meta-pagado,w=q('.rueda');
+  q('h2').textContent=pl.nombre;q('.big').textContent=Math.round(pct)+' %';
+  w.style.setProperty('--g',`conic-gradient(#2f7cf6 ${Math.min(pct,100)}%,#cfe0ff 0)`);capas(w);
+  q('.c').append(fila('#1d3f8f','Total',eur(pl.meta)),fila('#2f7cf6','Pagado',eur(pagado)),fila('#cfe0ff',resto<-.005?'Pagado de más':'Te queda',eur(Math.abs(resto))));
+  pl.pagos.forEach((v,n)=>{const li=fila('#2f7cf6','Pago '+(n+1),eur(v));li.append(boton('Borrar',()=>{pl.pagos.splice(n,1);pon('planes',planes);pintar2()}));q('.h').append(li)});
+  q('form').onsubmit=e=>{e.preventDefault();const v=Math.round(parseFloat(q('input').value)*100)/100;if(v>0){pl.pagos.push(v);pon('planes',planes);pintar2(k)}};
+  s.append(seguro('Borrar este plazo',()=>{planes.splice(k,1);pon('planes',planes);pintar2()}));
+  return s;
+ }));
+ if(!planes.length){const s=document.createElement('section');s.className='ancho';s.innerHTML='<div class="rueda" style="--g:#cfe0ff"><div><span class="big">0 %</span><small>pagado</small></div></div><p style="text-align:center">Crea tu primer pago a plazos y esta rueda se irá llenando.</p>';capas(s.firstChild);$('planes').append(s)}
+ if(nuevo!==undefined)crece($('planes').children[nuevo].querySelector('.rueda'));
+}
+$('ft').onsubmit=e=>{
+ e.preventDefault();const meta=Math.round(parseFloat($('meta').value)*100)/100,nombre=$('nombre').value.trim();
+ if(!(meta>0)||!nombre)return;
+ planes.push({nombre,meta,pagos:[]});pon('planes',planes);e.target.reset();pintar2();
+};
+let notas=lee('notas',[]);
+function pintarNotas(){
+ $('notas').replaceChildren(...notas.map((x,n)=>{
+  const li=document.createElement('li'),c=document.createElement('input'),t=document.createElement('span');
+  c.type='checkbox';c.checked=x.ok;c.setAttribute('aria-label','Hecho');t.textContent=x.t;t.className=x.ok?'tachado':'';
+  c.onchange=()=>{x.ok=c.checked;pon('notas',notas);pintarNotas()};
+  li.append(c,t,boton('Borrar',()=>{notas.splice(n,1);pon('notas',notas);pintarNotas()}));return li;
+ }));
+}
+$('fn').onsubmit=e=>{e.preventDefault();const t=$('apunte').value.trim();if(!t)return;notas.push({t,ok:false});pon('notas',notas);e.target.reset();pintarNotas()};
+const bd=new Promise((ok,no)=>{const q=indexedDB.open('tickets',1);q.onupgradeneeded=()=>q.result.createObjectStore('t',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const tx=async(modo,op)=>{const db=await bd;return new Promise((ok,no)=>{const t=db.transaction('t',modo),q=op(t.objectStore('t'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+async function pintarFotos(){
+ try{
+  const l=await tx('readonly',o=>o.getAll());
+  $('fotos').replaceChildren(...l.reverse().map(x=>{
+   const f=document.createElement('figure'),i=new Image(),c=document.createElement('figcaption');
+   i.src=x.img;i.alt='Ticket: '+x.titulo;i.onclick=()=>i.classList.toggle('grande');c.textContent=x.titulo+' · '+x.fecha;
+   f.append(i,c,seguro('Borrar',async()=>{await tx('readwrite',o=>o.delete(x.id));pintarFotos()}));return f;
+  }));
+  if(!l.length)$('fotos').textContent='Aún no hay tickets guardados.';
+ }catch(e){$('fotos').textContent='Este navegador no permite guardar fotos aquí.'}
+}
+$('fk').onsubmit=async e=>{
+ e.preventDefault();$('aviso').textContent='Guardando…';
+ try{
+  const bm=await createImageBitmap($('foto').files[0]),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+  c.width=bm.width*k;c.height=bm.height*k;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  await tx('readwrite',o=>o.add({titulo:$('titulo').value.trim(),fecha:new Date().toLocaleDateString('es-ES'),img:c.toDataURL('image/jpeg',.8)}));
+  e.target.reset();$('aviso').textContent='Ticket guardado.';pintarFotos();
+ }catch(err){$('aviso').textContent='No se ha podido guardar. Prueba con una foto JPG o PNG.'}
+};
+let avisos=lee('avisos',[]);
+function pintarAvisos(){
+ const h=new Date();h.setHours(0,0,0,0);
+ avisos.sort((a,b)=>a.d.localeCompare(b.d));
+ $('avisos').replaceChildren(...avisos.map((x,n)=>{
+  const d=new Date(x.d+'T00:00'),dias=Math.round((d-h)/864e5);
+  const cuando=dias<0?'Atrasado':dias===0?'Hoy':dias===1?'Mañana':'En '+dias+' días';
+  const li=fila(dias<=0?'#d62828':dias<=3?'#f2b01e':'#2f9e5b',x.t+' ('+d.toLocaleDateString('es-ES')+')',cuando);
+  li.append(boton('Hecho',()=>{avisos.splice(n,1);pon('avisos',avisos);pintarAvisos()}));return li;
+ }));
+ if(!avisos.length)$('avisos').textContent='No tienes recordatorios pendientes.';
+}
+$('fr').onsubmit=e=>{e.preventDefault();const t=$('que').value.trim(),d=$('cuando').value;if(!t||!d)return;avisos.push({t,d});pon('avisos',avisos);e.target.reset();pintarAvisos()};
+function ver(){
+ const h=location.hash,v=['#plazos','#tickets','#recordatorios'].includes(h)?h:'#mes';
+ $('vMes').hidden=v!=='#mes';$('vPlazos').hidden=v!=='#plazos';$('vTickets').hidden=v!=='#tickets';$('vAvisos').hidden=v!=='#recordatorios';
+ document.documentElement.classList.toggle('azul',v==='#plazos');
+ document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash===v));
+}
+addEventListener('hashchange',ver);ver();pintar2();pintarNotas();pintarFotos();pintarAvisos();
+$('mes').onchange=pintar;
+pintar();
+</script>
+</body>
+</html>
